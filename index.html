@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+
+  <title>NEW YEAR 2027 — Сканер билетов</title>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 25px 15px;
+      background: #101827;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: auto;
+    }
+
+    h1 {
+      color: #e8c77a;
+      font-size: 28px;
+    }
+
+    .subtitle {
+      color: #aab6c8;
+      margin-bottom: 30px;
+    }
+
+    #reader {
+      width: 100%;
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    button {
+      width: 100%;
+      padding: 17px;
+      margin-top: 18px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .start {
+      background: #c59b50;
+      color: #172033;
+    }
+
+    .verify {
+      background: #17663d;
+      color: white;
+    }
+
+    #status {
+      margin-top: 20px;
+      padding: 15px;
+      color: white;
+      line-height: 1.5;
+    }
+
+    #verifyButton {
+      display: none;
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>✦ NEW YEAR 2027 ✦</h1>
+
+  <div class="subtitle">
+    СИСТЕМА СКАНИРОВАНИЯ БИЛЕТОВ
+  </div>
+
+  <button class="start" id="startButton">
+    📷 ВКЛЮЧИТЬ КАМЕРУ
+  </button>
+
+  <div id="reader"></div>
+
+  <div id="status">
+    Наведите камеру на QR-код билета
+  </div>
+
+  <button
+    class="verify"
+    id="verifyButton">
+    ✓ ПЕРЕЙТИ К ПРОВЕРКЕ
+  </button>
+
+</div>
+
+<script>
+
+  // ВСТАВЬ СЮДА ССЫЛКУ СВОЕГО APPS SCRIPT
+
+  const APP_URL =
+    'https://script.google.com/macros/s/AKfycbxvgH87PVOzroF_MU2jbsfuxZcRbFJ2NWKCqifHEguC9oA4LHqV0av4IdxvMZPZKA8vwg/exec';
+
+  let scanner = null;
+  let scannedToken = '';
+  let scanning = false;
+
+  const status = document.getElementById('status');
+  const verifyButton = document.getElementById('verifyButton');
+  const startButton = document.getElementById('startButton');
+
+  startButton.addEventListener('click', startScanner);
+
+  verifyButton.addEventListener('click', function () {
+
+    if (!scannedToken) return;
+
+    const url = new URL(APP_URL);
+    url.searchParams.set('token', scannedToken);
+
+    window.location.href = url.toString();
+
+  });
+
+  async function startScanner() {
+
+    if (scanning) return;
+
+    if (typeof Html5Qrcode === 'undefined') {
+      status.textContent = 'Библиотека сканирования не загрузилась.';
+      return;
+    }
+
+    scannedToken = '';
+    verifyButton.style.display = 'none';
+
+    try {
+
+      scanner = new Html5Qrcode('reader');
+
+      scanning = true;
+      startButton.disabled = true;
+
+      await scanner.start(
+
+        { facingMode: 'environment' },
+
+        {
+          fps: 10,
+          qrbox: {
+            width: 220,
+            height: 220
+          }
+        },
+
+        async function (decodedText) {
+
+          if (!scanning) return;
+
+          scanning = false;
+
+          scannedToken = String(decodedText).trim();
+
+          status.textContent =
+            'QR-код считан. Перейдите к проверке билета.';
+
+          try {
+            await scanner.stop();
+          } catch (error) {
+            console.error(error);
+          }
+
+          startButton.disabled = false;
+
+          verifyButton.style.display =
+            scannedToken ? 'block' : 'none';
+
+        },
+
+        function () {}
+
+      );
+
+      status.textContent =
+        'Камера включена. Наведите её на билет.';
+
+    } catch (error) {
+
+      scanning = false;
+      startButton.disabled = false;
+
+      status.textContent =
+        'Ошибка камеры: ' +
+        (error.message || String(error));
+
+      console.error(error);
+
+    }
+
+  }
+
+</script>
+
+</body>
+</html>
